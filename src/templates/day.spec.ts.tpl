@@ -1,19 +1,24 @@
 import { part1, part2 } from "@src/day{number}";
+import { readLines } from "@src/shared/line-reader";
 
 describe('day{number}', () => {
-  it.only('part 1, sample', () => {
-    expect(part1(true)).toBe(3);
+  it.only.each([
+    ['sample1', 3],
+  ])('part 1, %s', (file, expected) => {
+    expect(part1(readLines({number}, file))).toBe(expected);
   });
 
   it('part 1', () => {
-    expect(part1(false)).toBe(1029);
+    expect(part1(readLines({number}))).toBe(1029);
   });
 
-  it('part 2, sample', () => {
-    expect(part2(true)).toBe(6);
+  it.each([
+    ['sample2', 6],
+  ])('part 2, %s', (file, expected) => {
+    expect(part2(readLines({number}, file))).toBe(expected);
   });
 
   it('part 2', () => {
-    expect(part2(false)).toBe(5892);
+    expect(part2(readLines({number}))).toBe(5892);
   });
 });

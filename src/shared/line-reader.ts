@@ -1,10 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-export const readLines = (day: number, part: number, sample: boolean): string[] => {
+export const readLines = (day: number, suffix?: string): string[] => {
   let filePath = `../../resources/day${day}`;
-  if (sample) {
-    filePath += `.sample${part}`;
+  if (suffix) {
+    filePath += `.${suffix}`;
   }
 
   return fs.readFileSync(path.join(__dirname, filePath), 'utf-8')

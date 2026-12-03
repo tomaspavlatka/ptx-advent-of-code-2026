@@ -1,5 +1,3 @@
-import { readLines } from "./shared/line-reader";
-
 const maze: string[] = ['r', 'o', 'y', 'g', 'b', 'v']
 const distances: Map<string, Map<string, number>> = new Map([
     ['r', new Map<string, number>([['r', 6], ['o', 1], ['y', 2], ['g', 3], ['b', 4], ['v', 5]])],
@@ -10,14 +8,14 @@ const distances: Map<string, Map<string, number>> = new Map([
     ['v', new Map<string, number>([['r', 1], ['o', 2], ['y', 3], ['g', 4], ['b', 5], ['v', 6]])] 
 ]);
 
-export const part1 = (sample: boolean): number => {
-    const plan = readLines(2, 1, sample)[0].split('');
+export const part1 = (lines: string[]): number => {
+    const plan = lines[0].split('');
     return countDistance(plan);
 }
 
-export const part2 = (sample: boolean): number => {
+export const part2 = (lines: string[]): number => {
     let cursor = 'r';
-    let plan = readLines(2, 2, sample)[0].split('');
+    let plan = lines[0].split('');
 
     let optimalPlan: string[] = [];
     while (plan.length > 0) {

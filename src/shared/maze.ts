@@ -1,5 +1,3 @@
-import { readLines } from "./line-reader";
-
 export interface Maze {
   rows: number;
   cols: number;
@@ -15,10 +13,9 @@ export const getSymbols = (maze: Maze, symbol: string): Set<string> => {
   return maze.symbols.get(symbol) || new Set();
 }
 
-export const getMaze = (day: number, part: number, sample: boolean): Maze => {
+export const getMaze = (lines: string[]): Maze => {
   const symbols: Map<string, Set<string>> = new Map();
 
-  const lines = readLines(day, part, sample);
   for (let row = 0; row < lines.length; row++) {
     const line = lines[row];
     for (let col = 0; col < line.length; col++) {

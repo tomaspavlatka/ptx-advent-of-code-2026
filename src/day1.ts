@@ -1,8 +1,6 @@
-import { readLines } from "./shared/line-reader";
-
-export const part1 = (sample: boolean): number => {
+export const part1 = (lines: string[]): number => {
     const map = new Map<string, number>();
-    readLines(1, 1, sample).reduce((a, b) => a.set(b, ((a.get(b) ?? 0) + 1)) , map);
+    lines.reduce((a, b) => a.set(b, ((a.get(b) ?? 0) + 1)) , map);
     const sorted = [...map].sort((a, b) => a[1] - b[1]);
 
     let array: string[] = [];
@@ -13,9 +11,9 @@ export const part1 = (sample: boolean): number => {
     return array.reduce((a, b) => a * Number.parseInt(b) , 1)
 }
 
-export const part2 = (sample: boolean): number => {
+export const part2 = (lines: string[]): number => {
     const map = new Map<string, number>();
-    readLines(1, 1, sample).reduce((a, b) => a.set(b, ((a.get(b) ?? 0) + 1)) , map);
+    lines.reduce((a, b) => a.set(b, ((a.get(b) ?? 0) + 1)) , map);
     const sorted = [...map].sort((a, b) => a[1] - b[1]);
 
     let array: string[] = [];
