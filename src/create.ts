@@ -23,10 +23,10 @@ const createResources = (day: number) => {
   const puzzle = path.join(__dirname, `../resources/day${day}`);
   createFile(puzzle, '');
 
-  const sample1 = path.join(__dirname, `../resources/day${day}.sample1`);
+  const sample1 = path.join(__dirname, `../resources/day${day}.sample1.1`);
   createFile(sample1, '');
 
-  const sample2 = path.join(__dirname, `../resources/day${day}.sample2`);
+  const sample2 = path.join(__dirname, `../resources/day${day}.sample2.1`);
   createFile(sample2, '');
 }
 
