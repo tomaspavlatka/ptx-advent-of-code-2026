@@ -3,7 +3,7 @@ import { readLines } from "@src/shared/line-reader";
 
 describe('day{number}', () => {
     it.only.each([
-        ['sample1', 3],
+        ['sample1.1', 3],
     ])('part 1, %s', (file, expected) => {
         expect(part1(readLines({number}, file))).toBe(expected);
     });
@@ -13,7 +13,7 @@ describe('day{number}', () => {
     });
 
     it.each([
-        ['sample2', 6],
+        ['sample2.1', 6],
     ])('part 2, %s', (file, expected) => {
         expect(part2(readLines({number}, file))).toBe(expected);
     });
