@@ -33,3 +33,12 @@ npx tsc --noEmit                  # type-check
 ```
 
 Tests run through `@swc/jest`, which does not type-check. Run `npx tsc --noEmit` for type errors.
+
+## Claude Code skills
+
+Both skills are in `.claude/skills/`. They fetch the puzzle with the `AOC_SESSION` environment variable (the `session` cookie from adventofcode.com). Without a day number, they use today.
+
+```sh
+/aoc-hints 5      # interviewer mode: minimal hints for day 5, only when I ask
+/aoc-claude 5     # Claude solves day 5 in src/day5-claude.ts, then compares it with my solution
+```
