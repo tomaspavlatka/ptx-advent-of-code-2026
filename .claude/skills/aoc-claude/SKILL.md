@@ -82,5 +82,6 @@ Now read `src/day{N}.ts`. In your reply, compare the two approaches in a few sen
 ## Reply
 
 - The files you wrote.
+- The `src/shared/` helpers you used. If you used none, say why none fit.
 - The test and type-check results, as they are.
 - The comparison from step 7.
