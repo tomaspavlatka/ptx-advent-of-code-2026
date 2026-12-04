@@ -19,6 +19,7 @@ npm install
 - `resources/dayN.sampleP`: sample input for part P.
 - `src/shared/`: helpers (input reader, grid, maze, queue, set, combinations).
 - `src/templates/`: templates for a new day.
+- `src/dayN-claude.ts`, `tests/dayN-claude.spec.ts`: Claude's solution for day N, written after mine to compare approaches and learn from them, not to solve the puzzle for me. Created with the `/aoc-claude N` skill (`.claude/skills/aoc-claude/`). Its samples are in `resources/dayN.claude.*`.
 
 ## Commands
 
