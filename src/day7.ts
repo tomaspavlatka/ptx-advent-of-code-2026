@@ -1,5 +1,3 @@
-import { count } from "node:console";
-
 export const part1 = (lines: string[]): string => {
 
     const map = new Map<string, string>();
