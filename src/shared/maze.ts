@@ -2,6 +2,7 @@ export interface Maze {
   rows: number;
   cols: number;
   symbols: Map<string, Set<string>>
+  grid: Map<string, string>,
 }
 
 export interface Coordinates {
@@ -14,12 +15,15 @@ export const getSymbols = (maze: Maze, symbol: string): Set<string> => {
 }
 
 export const getMaze = (lines: string[]): Maze => {
+  const grid: Map<string, string> = new Map();
   const symbols: Map<string, Set<string>> = new Map();
 
   for (let row = 0; row < lines.length; row++) {
     const line = lines[row];
     for (let col = 0; col < line.length; col++) {
       const symbol = line[col];
+      const coord = toStringCoord(row, col);
+      grid.set(coord, symbol);
 
       const current = symbols.get(symbol) || new Set();
       current.add(toStringCoord(row, col));
@@ -31,7 +35,8 @@ export const getMaze = (lines: string[]): Maze => {
   return {
     rows: lines.length, 
     cols: lines[0].length,
-    symbols
+    symbols, 
+    grid
   }
 }
 
@@ -74,4 +79,23 @@ export const toCoordinates = (coord: string): Coordinates => {
     row: +row.slice(1),
     col: +col.slice(1),
   }
+}
+
+export const isSame = (a: Coordinates, b: Coordinates): boolean => {
+    return a.row === b.row && a.col === b.col;
+}
+
+export const toPicture = (maze: Maze) => {
+    let pict = '';
+    for (let r = 0; r < maze.rows; r++) {
+        for (let c = 0; c < maze.cols; c++) {
+            const coord = toStringCoord(r, c);
+            pict += maze.grid.get(coord) + ' ';
+        }
+
+        pict += "\n";
+    }
+
+    return pict;
+
 }
