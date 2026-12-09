@@ -12,13 +12,13 @@ describe('day9', () => {
         expect(part1(readLines(9))).toBe(7942478303);
     });
 
-    it.only.each([
+    it.each([
         ['sample2.1', 662985],
     ])('part 2, %s', (file, expected) => {
         expect(part2(readLines(9, file))).toBe(expected);
     });
 
-    it.only('part 2', () => {
-        expect(part2(readLines(9))).toBe(5892);
+    it('part 2', () => {
+        expect(part2(readLines(9))).toBe(8743376654);
     });
 });
