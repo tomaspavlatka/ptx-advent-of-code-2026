@@ -1,6 +1,6 @@
 export type Tuple<T> = [T,  number];
 
-export class PrimaryQueue<T> {
+export class PriorityQueue<T> {
     heap: Tuple<T>[] = [];
 
     constructor() {}

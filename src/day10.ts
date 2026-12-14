@@ -1,6 +1,6 @@
 import { Board, position, rowMajor, toBoard, get, neighborPositions, rowCol } from "./shared/board";
 import { Queue } from "./shared/queue";
-import { PrimaryQueue } from "./shared/primary-queue";
+import { PriorityQueue } from "./shared/priority-queue";
 
 const LETTERS = ['@', 'S', '.', '#'];
 
@@ -92,7 +92,7 @@ const solveBoardInSync = (board: Board): number => {
         }
     })
 
-    const queue = new PrimaryQueue<DirectionNode>()
+    const queue = new PriorityQueue<DirectionNode>()
     const visited = new Set<string>();
     visited.add(robotsPositions(robots));
 

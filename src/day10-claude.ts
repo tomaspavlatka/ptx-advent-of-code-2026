@@ -27,7 +27,7 @@
  * the size limit of a JS Set (2^24 entries).
  */
 import { get, position, rowMajor, toBoard } from "./shared/board";
-import { PrimaryQueue } from "./shared/primary-queue";
+import { PriorityQueue } from "./shared/priority-queue";
 import { Queue } from "./shared/queue";
 
 const MAPPING = ['#', '.', '@', 'S'];
@@ -179,7 +179,7 @@ const broadcastDistance = (compartments: Compartment[]): number => {
 
     const start = compartments.map(c => c.robot);
     const steps = new Map<number, number>([[encode(start), 0]]);
-    const queue = new PrimaryQueue<SearchNode>();
+    const queue = new PriorityQueue<SearchNode>();
     queue.enqueue({ state: start, steps: 0 }, heuristic(start));
     while (!queue.isEmpty()) {
         const node = queue.dequeue()!;
