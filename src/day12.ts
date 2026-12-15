@@ -1,10 +1,14 @@
-import { doesNotMatch } from "node:assert";
-import { Board, get, neighborPositions, OUTSIDE, rowMajor, toBoard } from "./shared/board";
+import { Board, get, neighborPositions, OUTSIDE, rowMajor, set, toBoard } from "./shared/board";
 import { PriorityQueue } from "./shared/priority-queue";
 import { Queue } from "./shared/queue";
 
-const LETTERS = ['T', 't', '2', '9', '#', '.']
-const PATH = 5;
+const LETTERS = [
+    'T', 't', '2', '9',
+    'b', 'B', 'c', 'C', 'd', 'D', 'f', 'F', 'g', 'G', 'h', 'H', 'j', 'J', 'k', 'K',
+    'm', 'M', 'n', 'N', 'p', 'P', 'q', 'Q', 'r', 'R', 's', 'S', 'v', 'V', 'w', 'W',
+    '#', '.',
+];
+const PATH = LETTERS.indexOf('.');
 
 type Out = {
     row: number, 
@@ -64,6 +68,7 @@ const toDoor = (board: Board, row: number, col: number): Door => {
         outs
     }
 }
+
 const toDoors = (board: Board): Door[] => {
     const doors: Door[] = [];
     [0, board.rows-1].forEach(row => {
@@ -165,38 +170,121 @@ type RoomDoorNode = {
     roomDoor: RoomDoor
 }
 
-export const part1 = (lines: string[]): number => {
-    const rooms = toRooms(lines);
-    const tRoom = rooms.get(LETTERS.indexOf('T'))!.plan;
+const expand = (rooms: Map<number, Room>, room: Room): Board => {
+    const newSize = room.rows * room.cols;
 
-    const startingDoors: RoomDoor[] = [];
-    for (let r = 0; r < tRoom.rows; r++) {
-        const ridx = get(tRoom, r, 0);
-
-        const room = rooms.get(ridx)!;
-        const doors = room.doors
-                .filter(door => door.col == 0)
-                .filter(door => door.outs.length > 0)
-                .map(door => ({ room, roomPosition: {row: r, col: 0}, door }));
-
-        startingDoors.push(...doors);
-
+    const board: Board = {
+        rows: newSize,
+        cols: newSize,
+        grid: new Int8Array(newSize * newSize)
     }
 
-    const queue = new PriorityQueue<RoomDoorNode>();
-    startingDoors.forEach(door => queue.enqueue({
-        depth: 0,
-        roomDoor: door
-    }, 0))
+    for (let r = 0; r < room.rows; r++) {
+        for (let c = 0; c < room.cols; c++) {
+            const idx = rooms.get(get(room.plan, r, c))!;
 
-    console.dir(queue);
+            for (let rr = 0; rr < idx.rows; rr++) {
+                for (let rc = 0; rc < idx.cols; rc++) {
+                    const mR = r * idx.rows + rr;
+                    const mC = c * idx.cols + rc;
+
+                    set(board, mR, mC, get(idx.plan, rr, rc))
+                }
+            }
+        }
+    }
+
+    return board;
+}
+
+const toTest = (rooms: Map<number, Room>, room: Room): Board => {
+    const board = {
+        rows: 25,
+        cols: 25,
+        grid: new Int8Array(25 * 25)
+    }
+
+    for (let r = 0; r < room.rows; r++) {
+        for (let c = 0; c < room.cols; c++) {
+            const rIdx = get(room.plan, r, c);
+            const rRoom = rooms.get(rIdx)!;
+
+            for (let rr = 0; rr < rRoom.rows; rr++) {
+                for (let rc = 0; rc < rRoom.cols; rc++) {
+                    set(board, r * rRoom.rows + rr, c * rRoom.cols + rc, get(rRoom.grid, rr, rc));
+                }
+            }
+        }
+    }
+
+    return board;
+}
+
+type MiddleDoor = {
+    room: { row: number, col: number, idx: number }
+    door: { row: number, col: number } 
+}
+
+const middleDoors = (plan: Board, blockSize: number, roomSize: number): MiddleDoor[] => {
+    const middle = Math.floor((blockSize - 1) / 2);
+
+    return [
+        {row: 0, col: middle},
+        {row: middle, col: 0},
+        {row: middle, col: blockSize - 1},
+        {row: blockSize - 1, col: middle},
+    ].map(coord => {
+        let row = 0;
+        let col = 0;
+        if (coord.col === 0) {
+            row = Math.floor(coord.row / roomSize);
+            col = 0;
+        } else if (coord.row === 0) {
+            row = 0;
+            col = Math.floor(coord.col / roomSize);
+        } else if (coord.row == blockSize - 1) {
+            row = plan.rows - 1;
+            col = Math.floor(coord.col / roomSize);
+        } else if (coord.col == blockSize - 1) {
+            row = Math.floor(coord.row / roomSize);
+            col = plan.rows - 1;
+        } 
+
+        return {coord, roomIndex: get(plan, row!, col!), row, col}
+    })
+    .map(node => ({
+        room: {row: node.row, col: node.col, idx: node.roomIndex},
+        door: {row: node.coord.row % roomSize, col: node.coord.col % roomSize}
+    }))
+    ;
+}
+
+const isSamePosition = (given: {row: number, col: number}, expected: {row: number, col: number}): boolean => {
+    return given.row === expected.row && given.col === expected.col;
+}
+
+const toExit = (rooms: Map<number, Room>, plan: Board, startDoor: MiddleDoor, targetDoor: MiddleDoor): number => {
+    const queue = new PriorityQueue<RoomDoorNode>();
+
+    const room = rooms.get(startDoor.room.idx)!;
+    room.doors
+        .filter(door => isSamePosition(door, startDoor.door))
+        .forEach(door => {
+            queue.enqueue({
+                depth: 0, 
+                roomDoor: { room, roomPosition: {row: startDoor.room.row, col: startDoor.room.col}, door }
+            }, 0)
+        });
+
 
     const visited = new Set<string>();
     while (!queue.isEmpty()) {
-        const node = queue.dequeue()!;
+        const {depth, roomDoor} = queue.dequeue()!;
+        const {roomPosition, room, door} = roomDoor;
+
         const [mRow, mCol] = [
-            node.roomDoor.roomPosition.row * node.roomDoor.room.size + node.roomDoor.door.row, 
-            node.roomDoor.roomPosition.col * node.roomDoor.room.size + node.roomDoor.door.col
+            roomPosition.row * room.size + door.row, 
+            roomPosition.col * room.size + door.col
         ];
 
         const dIdx = [mRow, mCol].join('#');
@@ -204,118 +292,155 @@ export const part1 = (lines: string[]): number => {
             continue;
         }
 
-        if (node.roomDoor.roomPosition.col == tRoom.cols - 1 && node.roomDoor.door.col === node.roomDoor.room.size - 1) {
-            return node.depth;
+
+        if (isSamePosition(roomPosition, targetDoor.room) && isSamePosition(door, targetDoor.door)) {
+            return depth;
         }
 
 
-        node.roomDoor.door.outs.forEach(out => {
+        door.outs.forEach(out => {
             queue.enqueue({
-                depth: node.depth + out.distance,
+                depth: depth + out.distance,
                 roomDoor: {
-                    room: node.roomDoor.room,
-                    roomPosition: node.roomDoor.roomPosition,
-                    door: node.roomDoor.room.doors.find(door => 
-                        door.row == out.row && door.col == out.col
-                    )!
+                    room,
+                    roomPosition,
+                    door: room.doors.find(door => isSamePosition(door, out))!
                 }
-            }, node.depth + out.distance)
+            }, depth + out.distance)
         })
 
-        node.roomDoor.door.outs.forEach(out => {
-            const nbs = neighborPositions(out.row, out.col, false).map(nb => ({
-                nb, symbol: get(node.roomDoor.room.grid, nb[0], nb[1])
-            })).filter(nb => nb.symbol === OUTSIDE).forEach(nb => {
-                if (nb.nb[0] == node.roomDoor.room.rows) { // look down
-                    const crIdx = get(tRoom, node.roomDoor.roomPosition.row + 1, node.roomDoor.roomPosition.col);  
+        door.outs.forEach(out => {
+            neighborPositions(out.row, out.col, false)
+                .filter(([row, col]) => row < 0 || col < 0 || row >= room.rows || col >= room.cols)
+                .forEach(([row, col]) => {
+                    if (row == room.rows) { // look down
+                        const crIdx = get(plan, roomPosition.row + 1, roomPosition.col);  
 
-                    if (crIdx !== OUTSIDE) {
-                        const crRoom = rooms.get(crIdx)!;
-                        crRoom.doors
-                            .filter(door => door.col == out.col && door.row == out.row - crRoom.rows + 1).forEach(door => {
+                        if (crIdx !== OUTSIDE) {
+                            const crRoom = rooms.get(crIdx)!;
+                            crRoom.doors
+                                .filter(door => door.col == out.col && door.row == out.row - crRoom.rows + 1).forEach(door => {
+                                    queue.enqueue({
+                                        depth: depth + out.distance + 1,
+                                        roomDoor: {
+                                            room: crRoom,
+                                            roomPosition: { row: roomPosition.row + 1, col: roomPosition.col },
+                                            door: door
+                                        }
+                                    }, depth + out.distance + 1);
+                                })
+                        }
+                    } else if (row < 0) { // look up
+                        const crIdx = get(plan, roomPosition.row - 1, roomPosition.col);  
+                        if (crIdx !== OUTSIDE) {
+                            const crRoom = rooms.get(crIdx)!;
+                            crRoom.doors
+                            .filter(door => door.col == out.col && door.row == (out.row + crRoom.rows - 1)).forEach(door => {
                                 queue.enqueue({
-                                    depth: node.depth + out.distance + 1,
+                                    depth: depth + out.distance + 1,
                                     roomDoor: {
                                         room: crRoom,
                                         roomPosition: {
-                                            row: node.roomDoor.roomPosition.row + 1,
-                                            col: node.roomDoor.roomPosition.col
+                                            row: roomPosition.row - 1,
+                                            col: roomPosition.col
                                         },
                                         door: door
                                     }
-                                }, node.depth + out.distance + 1);
+                                }, depth + out.distance + 1);
                             })
-                    }
-                } else if (nb.nb[0] < 0) { // look up
-                    const crIdx = get(tRoom, node.roomDoor.roomPosition.row - 1, node.roomDoor.roomPosition.col);  
-                    if (crIdx !== OUTSIDE) {
-                        const crRoom = rooms.get(crIdx)!;
-                        crRoom.doors
-                        .filter(door => door.col == out.col && door.row == (out.row + crRoom.rows - 1)).forEach(door => {
-                            queue.enqueue({
-                                depth: node.depth + out.distance + 1,
-                                roomDoor: {
-                                    room: crRoom,
-                                    roomPosition: {
-                                        row: node.roomDoor.roomPosition.row - 1,
-                                        col: node.roomDoor.roomPosition.col
-                                    },
-                                    door: door
-                                }
-                            }, node.depth + out.distance + 1);
-                        })
-                    }
+                        }
 
-                } else if (nb.nb[1] == node.roomDoor.room.cols) { // look right
-                    const crIdx = get(tRoom, node.roomDoor.roomPosition.row, node.roomDoor.roomPosition.col + 1);  
-                    if (crIdx !== OUTSIDE) {
-                        const crRoom = rooms.get(crIdx)!;
-                        crRoom.doors
-                        .filter(door => (door.col == out.col - crRoom.cols + 1) && door.row == out.row).forEach(door => {
-                            queue.enqueue({
-                                depth: node.depth + out.distance + 1,
-                                roomDoor: {
-                                    room: crRoom,
-                                    roomPosition: {
-                                        row: node.roomDoor.roomPosition.row,
-                                        col: node.roomDoor.roomPosition.col + 1
-                                    },
-                                    door: door
-                                }
-                            }, node.depth + out.distance + 1);
-                        })
+                    } else if (col == room.cols) { // look right
+                        const crIdx = get(plan, roomPosition.row, roomPosition.col + 1);  
+                        if (crIdx !== OUTSIDE) {
+                            const crRoom = rooms.get(crIdx)!;
+                            crRoom.doors
+                            .filter(door => (door.col == out.col - crRoom.cols + 1) && door.row == out.row).forEach(door => {
+                                queue.enqueue({
+                                    depth: depth + out.distance + 1,
+                                    roomDoor: {
+                                        room: crRoom,
+                                        roomPosition: {
+                                            row: roomPosition.row,
+                                            col: roomPosition.col + 1
+                                        },
+                                        door: door
+                                    }
+                                }, depth + out.distance + 1);
+                            })
+                        }
+                    } else if (col < 0) { // look left
+                        const crIdx = get(plan, roomPosition.row, roomPosition.col - 1);  
+                        if (crIdx !== OUTSIDE) {
+                            const crRoom = rooms.get(crIdx)!;
+                            crRoom.doors
+                            .filter(door => (door.col == out.col + crRoom.cols - 1) && door.row == out.row).forEach(door => {
+                                queue.enqueue({
+                                    depth: depth + out.distance + 1,
+                                    roomDoor: {
+                                        room: crRoom,
+                                        roomPosition: {
+                                            row: roomPosition.row,
+                                            col: roomPosition.col - 1
+                                        },
+                                        door: door
+                                    }
+                                }, depth + out.distance + 1);
+                            })
+                        }
                     }
-                } else if (nb.nb[1] < 0) { // look left
-                    const crIdx = get(tRoom, node.roomDoor.roomPosition.row, node.roomDoor.roomPosition.col - 1);  
-                    if (crIdx !== OUTSIDE) {
-                        const crRoom = rooms.get(crIdx)!;
-                        crRoom.doors
-                        .filter(door => (door.col == out.col + crRoom.cols - 1) && door.row == out.row).forEach(door => {
-                            queue.enqueue({
-                                depth: node.depth + out.distance + 1,
-                                roomDoor: {
-                                    room: crRoom,
-                                    roomPosition: {
-                                        row: node.roomDoor.roomPosition.row,
-                                        col: node.roomDoor.roomPosition.col - 1
-                                    },
-                                    door: door
-                                }
-                            }, node.depth + out.distance + 1);
-                        })
-                    }
-                }
-            });
+                });
         })
+
 
         visited.add(dIdx);
 
     }
 
 
-    return 0;
+    return -1;
+}
 
+export const part1 = (lines: string[]): number => {
+    const rooms = toRooms(lines);
 
+    let current = rooms;
+    for (let i = 0; i < 9; i++) {
+        let next = new Map<number, Room>();
+        for (const [idx, room] of current.entries()) {
+            const mDoors = middleDoors(room.plan, room.size * room.plan.rows, room.size);
+            const pairs = mDoors.map(door => {
+                    const outs = mDoors
+                        .filter(d => !(isSamePosition(d.room, door.room) && isSamePosition(d.door, door.door)))
+                        .map(d => ({d, path: toExit(current, room.plan, door, d)}))
+                        .filter(d => d.path > 0)
+                        .map(d => ({
+                            distance: d.path, 
+                            row: d.d.room.row * room.rows + d.d.door.row, 
+                            col: d.d.room.col * room.cols + d.d.door.col
+                        }));
+    ;
+                    return ({ 
+                        outs, 
+                        row: door.room.row * room.rows + door.door.row,
+                        col: door.room.col * room.cols + door.door.col
+                    });
+                }).filter(door => door.outs.length > 0);
+
+            const size = room.size * room.plan.rows;
+            next.set(idx, {
+                ...room,
+                rows: size, 
+                cols: size, 
+                size, 
+                doors: pairs
+            });
+        }
+
+        current = next;
+    }
+
+    return current.get(0)!.doors.flatMap(door => door.outs.map(out => out.distance).filter(d => d !== undefined)).reduce((a, b) => a == 0 || (b !== undefined && b < a) ? b : a, 0);
 }
 
 export const part2 = (lines: string[]): number => {
